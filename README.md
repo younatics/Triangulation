@@ -1,7 +1,6 @@
 # Triangulation
 [![Swift Package Manager](https://img.shields.io/badge/Swift_Package_Manager-compatible-brightgreen.svg?style=flat)](https://github.com/younatics/Triangulation)
-[![CocoaPods](https://img.shields.io/cocoapods/v/Triangulation.svg?style=flat)](https://cocoapods.org/pods/Triangulation)
-[![Platform: iOS 15.0+](https://img.shields.io/badge/platform-iOS%2013.0%2B-lightgrey.svg?style=flat)](https://developer.apple.com/ios/)
+[![Platform: iOS 15.0+](https://img.shields.io/badge/platform-iOS%2015.0%2B-lightgrey.svg?style=flat)](https://developer.apple.com/ios/)
 [![Swift 6.0](https://img.shields.io/badge/Swift-6.0-orange.svg?style=flat)](https://www.swift.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat)](https://github.com/younatics/Triangulation/blob/master/LICENSE)
 
@@ -15,7 +14,7 @@
 
 ## Requirements
 
-`Triangulation` is written in Swift 6.0 and requires iOS 15.0 or later. It supports Swift Package Manager and CocoaPods.
+`Triangulation` is written in Swift 6.0 and requires iOS 15.0 or later. Install it with Swift Package Manager.
 
 ## Installation
 
@@ -33,15 +32,6 @@ Or add it to your `Package.swift`:
 dependencies: [
     .package(url: "https://github.com/younatics/Triangulation.git", from: "2.0.0")
 ]
-```
-
-### CocoaPods
-
-Triangulation 2.0.0 is available through [CocoaPods](https://cocoapods.org). To install
-it, simply add the following line to your Podfile:
-
-```ruby
-pod 'Triangulation', '2.0.0'
 ```
 
 ## Usage
