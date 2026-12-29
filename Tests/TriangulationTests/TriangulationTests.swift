@@ -70,6 +70,11 @@ final class TriangulationTests: XCTestCase {
         XCTAssertFalse(fills.isEmpty)
         // No triangle is left clear, including the ones that reach past the view's edge.
         XCTAssertTrue(fills.allSatisfy { $0.alpha == 1 })
+        // Each triangle is coloured from its own place in the image, so both halves show up.
+        let reds = fills.filter { ($0.components?[0] ?? 0) > 0.9 }.count
+        let blues = fills.filter { ($0.components?[2] ?? 0) > 0.9 }.count
+        XCTAssertGreaterThan(reds, fills.count / 4)
+        XCTAssertGreaterThan(blues, fills.count / 4)
 
         let sampler = ImageSampler(image: image, size: CGSize(width: 100, height: 50))
         var red: CGFloat = 0, blue: CGFloat = 0
@@ -79,5 +84,14 @@ final class TriangulationTests: XCTestCase {
         XCTAssertEqual(blue, 1, accuracy: 0.02)
         sampler.color(at: CGPoint(x: 500, y: -20)).getRed(&red, green: nil, blue: &blue, alpha: nil)
         XCTAssertEqual(blue, 1, accuracy: 0.02)
+
+        // A see-through pixel keeps its full colour next to its alpha.
+        let glass = UIGraphicsImageRenderer(size: CGSize(width: 10, height: 10)).image { context in
+            UIColor.green.withAlphaComponent(0.5).setFill(); context.fill(CGRect(x: 0, y: 0, width: 10, height: 10))
+        }
+        var green: CGFloat = 0, alpha: CGFloat = 0
+        ImageSampler(image: glass, size: CGSize(width: 10, height: 10)).color(at: CGPoint(x: 5, y: 5)).getRed(nil, green: &green, blue: nil, alpha: &alpha)
+        XCTAssertEqual(green, 1, accuracy: 0.03)
+        XCTAssertEqual(alpha, 0.5, accuracy: 0.03)
     }
 }
