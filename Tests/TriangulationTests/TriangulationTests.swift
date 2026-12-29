@@ -8,6 +8,7 @@
 
 import XCTest
 import CoreGraphics
+import UIKit
 @testable import Triangulation
 
 @MainActor
@@ -55,5 +56,28 @@ final class TriangulationTests: XCTestCase {
 
     func testTriangulateEmptyInputReturnsNoTriangles() {
         XCTAssertTrue(Delaunay().triangulate([]).isEmpty)
+    }
+
+    func testEveryTriangleTakesItsColourFromTheImage() {
+        // Left half red, right half blue, on an image larger than the view.
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 200)).image { context in
+            UIColor.red.setFill(); context.fill(CGRect(x: 0, y: 0, width: 200, height: 200))
+            UIColor.blue.setFill(); context.fill(CGRect(x: 200, y: 0, width: 200, height: 200))
+        }
+        let view = TriangulationView(frame: CGRect(x: 0, y: 0, width: 100, height: 50), image: image, cellSize: 10)
+        let fills = (view.layer.sublayers ?? []).compactMap { ($0 as? CAShapeLayer)?.fillColor }
+
+        XCTAssertFalse(fills.isEmpty)
+        // No triangle is left clear, including the ones that reach past the view's edge.
+        XCTAssertTrue(fills.allSatisfy { $0.alpha == 1 })
+
+        let sampler = ImageSampler(image: image, size: CGSize(width: 100, height: 50))
+        var red: CGFloat = 0, blue: CGFloat = 0
+        sampler.color(at: CGPoint(x: 10, y: 25)).getRed(&red, green: nil, blue: &blue, alpha: nil)
+        XCTAssertEqual(red, 1, accuracy: 0.02)
+        sampler.color(at: CGPoint(x: 90, y: 25)).getRed(&red, green: nil, blue: &blue, alpha: nil)
+        XCTAssertEqual(blue, 1, accuracy: 0.02)
+        sampler.color(at: CGPoint(x: 500, y: -20)).getRed(&red, green: nil, blue: &blue, alpha: nil)
+        XCTAssertEqual(blue, 1, accuracy: 0.02)
     }
 }

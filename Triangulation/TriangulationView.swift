@@ -17,6 +17,7 @@ public class TriangulationView: UIView {
     convenience public init(frame: CGRect, image: UIImage, cellSize: CGFloat = 30) {
         self.init(frame: frame)
         
+        let sampler = ImageSampler(image: image, size: bounds.size)
         let vertices = generateVertices(bounds.size, cellSize: cellSize)
         let triangles = Delaunay().triangulate(vertices)
         
@@ -24,43 +25,10 @@ public class TriangulationView: UIView {
             let triangleLayer = CAShapeLayer()
             let path = triangle.toPath()
             triangleLayer.path = path
-            let color = getPixelColor(cropImage(image, toRect: path.boundingBox))
-            triangleLayer.fillColor = color.cgColor
+            let box = path.boundingBox
+            triangleLayer.fillColor = sampler.color(at: CGPoint(x: box.midX, y: box.midY)).cgColor
             triangleLayer.backgroundColor = UIColor.clear.cgColor
             layer.addSublayer(triangleLayer)
-        }
-    }
-    
-    func cropImage(_ imageToCrop:UIImage, toRect rect:CGRect) -> UIImage? {
-        if let imageRef = imageToCrop.cgImage?.cropping(to: rect) {
-            return UIImage(cgImage:imageRef)
-        } else {
-            return nil
-        }
-    }
-    
-    func getPixelColor(_ image:UIImage?, _ point: CGPoint = CGPoint.zero) -> UIColor {
-        guard let image = image,
-            let cgImageData = image.cgImage?.dataProvider?.data,
-            let pixelData = CGDataProvider(data: cgImageData)?.data else { return UIColor.clear }
-        
-        let data = CFDataGetBytePtr(pixelData)!
-        let x = Int(point.x)
-        let y = Int(point.y)
-        let index = Int(image.size.width) * y + x
-        let expectedLengthA = Int(image.size.width * image.size.height)
-        let (expectedLengthRGB, expectedLengthRGBA) = (3 * expectedLengthA, 4 * expectedLengthA)
-        let numBytes = CFDataGetLength(pixelData)
-        
-        switch numBytes {
-        case expectedLengthA:
-            return UIColor(red: 0, green: 0, blue: 0, alpha: CGFloat(data[index])/255.0)
-        case expectedLengthRGB:
-            return UIColor(red: CGFloat(data[3*index])/255.0, green: CGFloat(data[3*index+1])/255.0, blue: CGFloat(data[3*index+2])/255.0, alpha: 1.0)
-        case expectedLengthRGBA:
-            return UIColor(red: CGFloat(data[4*index])/255.0, green: CGFloat(data[4*index+1])/255.0, blue: CGFloat(data[4*index+2])/255.0, alpha: CGFloat(data[4*index+3])/255.0)
-        default:
-            return UIColor.clear
         }
     }
     
@@ -97,3 +65,35 @@ public class TriangulationView: UIView {
     }
 }
 
+
+/// The image drawn once at the view's size, so every triangle reads one pixel instead of cropping the image.
+struct ImageSampler {
+    private let width: Int
+    private let height: Int
+    private var pixels: [UInt8]
+
+    init(image: UIImage, size: CGSize) {
+        let width = max(Int(size.width), 1)
+        let height = max(Int(size.height), 1)
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        pixels.withUnsafeMutableBytes { buffer in
+            guard let cgImage = image.cgImage, let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        self.width = width
+        self.height = height
+        self.pixels = pixels
+    }
+
+    /// The colour at `point` in view coordinates; points outside the view read the nearest edge pixel.
+    func color(at point: CGPoint) -> UIColor {
+        let x = min(max(Int(point.x), 0), width - 1)
+        let y = min(max(Int(point.y), 0), height - 1)
+        let i = (y * width + x) * 4
+        let alpha = CGFloat(pixels[i + 3]) / 255
+        guard alpha > 0 else { return .clear }
+        return UIColor(red: CGFloat(pixels[i]) / 255 / alpha, green: CGFloat(pixels[i + 1]) / 255 / alpha, blue: CGFloat(pixels[i + 2]) / 255 / alpha, alpha: alpha)
+    }
+}
